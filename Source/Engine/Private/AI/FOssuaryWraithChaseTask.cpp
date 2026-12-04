@@ -7,17 +7,11 @@ namespace Engine {
     FOssuaryWraithChaseTask::FOssuaryWraithChaseTask(UOssuaryWraithBrainComponent& Brain)
         : mBrain{Brain} {}
 
-    Asset::EBTNodeResult FOssuaryWraithChaseTask::ExecuteTask() const {
-        // 트리가 태스크에 새로 진입할 때 경과 시간을 0에서 세므로 이전 실행의 마지막 시각 제거
-        mPreviousElapsed = 0.0f;
+    Asset::EBTNodeResult FOssuaryWraithChaseTask::ExecuteTask(const Asset::FBTTaskContext&) const {
         return Asset::EBTNodeResult::InProgress;
     }
 
-    Asset::EBTNodeResult FOssuaryWraithChaseTask::TickTask(float ElapsedSeconds) const {
-        // Lua의 경로 이동과 선회에는 한 프레임의 시간이 필요하므로 누적 시간에서 직전 시각을 뺀 차이 전달
-        // 등장 대기 중에도 기준 시각을 먼저 갱신해 첫 추적 프레임에 석관에서 기다린 시간까지 합산되는 현상 방지
-        const float DeltaTime = ElapsedSeconds - mPreviousElapsed;
-        mPreviousElapsed = ElapsedSeconds;
+    Asset::EBTNodeResult FOssuaryWraithChaseTask::TickTask(const Asset::FBTTaskContext&, float, float DeltaTime) const {
         auto* Character = mBrain.mCharacter.Get();
         auto* Script = mBrain.mChaseScript.Get();
         if (!Character || !Script) {

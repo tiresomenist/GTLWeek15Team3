@@ -9,16 +9,15 @@ namespace Engine {
     class FOssuaryWraithChaseTask final : public Asset::UBTTaskNode {
     public:
         explicit FOssuaryWraithChaseTask(UOssuaryWraithBrainComponent& Brain);
-        /** @brief 새 실행의 누적 시간 기준을 0으로 초기화하고 다음 BT 틱까지 태스크 유지 */
-        Asset::EBTNodeResult ExecuteTask() const override;
+        /** @brief 다음 BT 틱부터 등장과 추적을 갱신하도록 태스크 유지 */
+        Asset::EBTNodeResult ExecuteTask(const Asset::FBTTaskContext&) const override;
         /**
-         * @param ElapsedSeconds 현재 태스크 시작 이후 BT가 누적한 시간(초)
+         * @param DeltaTime 현재 BT 틱이 추적 Lua에 전달할 한 프레임의 시간(초)
          * @return 등장 대기 중이거나 추적 Lua를 구동했으면 InProgress, 캐릭터·스크립트 참조나 실행 인스턴스를 확보하지 못하면 Failed 반환
          */
-        Asset::EBTNodeResult TickTask(float ElapsedSeconds) const override;
+        Asset::EBTNodeResult TickTask(const Asset::FBTTaskContext&, float, float DeltaTime) const override;
 
     private:
         UOssuaryWraithBrainComponent& mBrain;
-        mutable float mPreviousElapsed{}; ///< BT 누적 시간에서 Lua 프레임 간격을 구하기 위한 직전 값
     };
 }
