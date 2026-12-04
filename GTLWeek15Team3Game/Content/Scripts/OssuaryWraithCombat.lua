@@ -22,7 +22,7 @@ local function InArc(Pawn, Range, MinDot)
 end
 
 local function DamageEffect(Pawn)
-    if not Pawn:GetComponentByClass("UAbilitySystemComponent") then return end
+    if not Pawn:GetPlayerState() then return end
     local Target = Pawn:GetAbilitySystem()
     -- 체력 세트마다 피해 효과·입력 태그가 한 쌍. 두 세트를 모두 가진 Pawn은 공용 체력에만 피해 적용
     -- 사망 태그와 현재 체력을 함께 검사해 사망 이벤트 처리 중에도 새 타격 차단

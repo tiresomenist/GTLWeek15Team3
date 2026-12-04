@@ -15,7 +15,7 @@ namespace Engine {
         FScopedEffectLock Lock{*this};
         FGameplayEventData Data = Payload;
         Data.EventTag = Tag;
-        if (!Data.Target.Get()) Data.Target = CoreUObject::MakeObjectRef(GetOwner());
+        if (!Data.Target.Get()) Data.Target = CoreUObject::MakeObjectRef(GetAvatarActor());
         Int32 Activated{};
         for (auto Trigger = Data.EventTag; Trigger.IsValid() && IsPlaying(); Trigger = Trigger.RequestDirectParent()) {
             auto It = mEventTriggeredAbilities.find(Trigger);
@@ -37,7 +37,7 @@ namespace Engine {
         const auto Tag = FGameplayTag::Find(NotifyName);
         if (!Tag.IsValid()) return;
         FGameplayEventData Data;
-        Data.Instigator = CoreUObject::MakeObjectRef(GetOwner());
+        Data.Instigator = CoreUObject::MakeObjectRef(GetAvatarActor());
         Data.Target = Data.Instigator;
         HandleGameplayEvent(Tag, Data);
     }

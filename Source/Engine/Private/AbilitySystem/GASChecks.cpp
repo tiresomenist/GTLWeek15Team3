@@ -13,6 +13,9 @@
 #include "Asset/FAssetManager.h"
 #include "Engine/ATestCharacter.h"
 #include "Engine/AActor.h"
+#include "Engine/APawn.h"
+#include "Engine/APlayerController.h"
+#include "Engine/APlayerState.h"
 #include "Engine/Particles/ParticleAssets.h"
 #include "Engine/FWorldContext.h"
 #include "Engine/UWorld.h"
@@ -455,6 +458,50 @@ namespace Engine {
         return true;
     }
 
+    bool CheckPlayerStateAbilityTravel() {
+        FWorldContext Field{EWorldType::PIE};
+        auto* FieldWorld{Field.GetWorld()};
+        auto* Controller{static_cast<APlayerController*>(FieldWorld->SpawnActor(APlayerController::StaticClass()))};
+        auto* Pawn{static_cast<APawn*>(FieldWorld->SpawnActor(APawn::StaticClass()))};
+        GAS_CHECK(Controller && Pawn && FieldWorld->BeginPlay() && Controller->Possess(Pawn));
+
+        // 실제 빙의 경로에서 Pawn을 대상으로 찾은 ASC와 상태 액터가 소유한 ASC의 동일성 확인
+        auto* State{Pawn->GetPlayerState()};
+        auto* Source{UAbilitySystemComponent::Find(Pawn)};
+        GAS_CHECK(State && Source && State->GetAbilitySystemComponent() == Source && Source->GetAvatarActor() == Pawn);
+        auto Damage{Source->MakeOutgoingSpec(GE_CharacterBase_DecreaseHealth::StaticClass())};
+        Damage.SetSetByCallerMagnitude(TAG_Data_Damage, 25.f);
+        Source->ApplyGameplayEffectSpecToSelf(Damage);
+        const auto Health{UCharacterBaseAttributeSet::GetHealthAttribute()};
+        GAS_CHECK(Source->GetNumericAttribute(Health) == 75.f);
+        GAS_CHECK(Source->GiveAbility(GA_CheckInstantSlash::StaticClass()).IsValid());
+        const auto OldEffect{Source->ApplyGameplayEffectSpecToSelf(Source->MakeOutgoingSpec(GE_Demo_SlashCooldown::StaticClass()))};
+        GAS_CHECK(OldEffect.IsValid());
+        FieldWorld->Tick(Core::FTime::FromBase(1.f));
+
+        // 출발 월드를 먼저 종료해 이전 ASC와 효과 핸들에 기대지 않는 복원 및 남은 2초만 재개하는지 검증
+        auto Snapshot{CoreUObject::NewObject<APlayerState>()};
+        GAS_CHECK(Snapshot->InitializeDefaultComponents());
+        State->CopyProperties(*Snapshot);
+        FieldWorld->EndPlay();
+        FWorldContext Arena{EWorldType::PIE};
+        auto* ArenaWorld{Arena.GetWorld()};
+        auto* Restored{static_cast<APlayerState*>(ArenaWorld->SpawnActor(APlayerState::StaticClass()))};
+        GAS_CHECK(Restored && ArenaWorld->BeginPlay());
+        Snapshot->CopyProperties(*Restored);
+        auto* Target{Restored->GetAbilitySystemComponent()};
+        FGameplayTagContainer Cooldown;
+        Cooldown.AddTag(TAG_Demo_Cooldown_Attack_Slash);
+        GAS_CHECK(Target && Target->GetNumericAttribute(Health) == 75.f && Target->GetNumericAttributeBase(Health) == 75.f);
+        GAS_CHECK(!Target->RemoveActiveGameplayEffect(OldEffect) && Target->GetCooldownTimeRemaining(Cooldown) == 2.f);
+        GAS_CHECK(Target->HasAnyMatchingGameplayTags(Cooldown));
+        ArenaWorld->Tick(Core::FTime::FromBase(2.f));
+        GAS_CHECK(!Target->HasAnyMatchingGameplayTags(Cooldown) && Target->GetCooldownTimeRemaining(Cooldown) == 0.f);
+        ArenaWorld->EndPlay();
+        std::puts("[GAS] PlayerState travel PASS avatar damage 100->75, independent cooldown 3->2->0");
+        return true;
+    }
+
     bool RunGASGraphChecks();
     bool RunGASLifetimeChecks();
     bool RunGASCueChecks();
@@ -463,7 +510,7 @@ namespace Engine {
     bool RunGASSelfTests() {
         return RunGameplayTagSelfTest() && CheckAttributeChanges() && CheckInstant() && CheckInstant() &&
                CheckCharacterBase() && FLuaRuntime::CheckGASBindings() && CheckDamageWithHealthModifier() && CheckAggregation() && CheckEffectClock(60) && CheckEffectClock(64) && CheckEffectPolicies() &&
-               CheckAbility(60) && CheckAbility(64) && CheckDeath() && RunGASGraphChecks() &&
+               CheckAbility(60) && CheckAbility(64) && CheckDeath() && CheckPlayerStateAbilityTravel() && RunGASGraphChecks() &&
                RunGASLifetimeChecks() && RunGASCueChecks() && RunGASAudioChecks();
     }
 }

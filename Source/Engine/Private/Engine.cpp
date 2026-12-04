@@ -640,6 +640,10 @@ namespace Engine {
 			}
 		}
 
+		// 출발 컨트롤러가 아직 살아 있는 마지막 시점에 전환용 상태 보관
+		if (GameInstance != nullptr) {
+			GameInstance->CapturePlayerStateForTravel();
+		}
 		// 피크 메모리를 막기 위해 새 씬 로드 전에 이전 월드의 CPU, GPU, 물리 자원을 먼저 완전히 해제
 		std::unique_ptr<Engine::UWorld> PreviousWorld{Context.DetachWorld()};
 
@@ -764,6 +768,9 @@ namespace Engine {
 		} else if (RestorePaused) {
 			NextWorld->SetPaused(true);
 		}
+		if (GameInstance != nullptr) {
+			GameInstance->ClearPlayerStateForTravel();
+		}
 
 		Index_t NewActorCount{};
 		Index_t NewLandscapeTiles{};
@@ -853,6 +860,9 @@ namespace Engine {
 		TransitionState.mLastScenePath = PreviousScenePath;
 		TransitionState.mCurrentScenePath = ScenePath;
 		MACAW_LOG(LogEngine, Log, "[SceneTransition] Destination BeginPlay");
+		if (GameInstance != nullptr) {
+			GameInstance->ClearPlayerStateForTravel();
+		}
 
 		if (RestorePaused) {
 			NextWorld->SetPaused(true);
@@ -909,6 +919,9 @@ namespace Engine {
 		mUpdating = true;
 		RestoredWorld->BeginPlay();
 		mUpdating = false;
+		if (Engine::UGameInstance* GameInstance{Context.GetGameInstance()}) {
+			GameInstance->ClearPlayerStateForTravel();
+		}
 		++mWorldGeneration;
 
 		return true;
@@ -1029,6 +1042,10 @@ namespace Engine {
 				return false;
 			}
 
+			// 비동기 전환에서도 출발 상태는 여기서 한 번만 복사. 실패한 목적지를 분리할 때는 원본 보존
+			if (GameInstance != nullptr) {
+				GameInstance->CapturePlayerStateForTravel();
+			}
 			// 피크 메모리를 막기 위해 기존 월드를 완전히 해제하고 월드가 없는 상태에서 로딩 UI를 유지
 			std::unique_ptr<Engine::UWorld> PreviousWorld{Context->DetachWorld()};
 			MACAW_LOG(LogEngine, Log, "[SceneTransition] Previous World Detached");

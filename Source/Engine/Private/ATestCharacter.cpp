@@ -110,19 +110,42 @@ namespace Engine {
 			}
 		}
 
-		auto* ASC = UAbilitySystemComponent::Find(this);
-		if (!ASC && AddComponent(CoreUObject::NewObject<UAbilitySystemComponent>())) {
-			ASC = UAbilitySystemComponent::Find(this);
-		}
-		if (ASC && ASC->InitAttributeSet<UDemoAttributeSet>()) {
-			// 잽과 데모 베기는 같은 근접 공격 태그를 상속·사용하므로 BeginPlay에서 배치된 Pawn의 설정에 맞는 능력 하나만 부여
-			// F 입력은 계속 같은 태그로 활성화 요청. BossArena에 배치된 새 Pawn은 자신의 기본값으로 데모 베기 선택
-			ASC->GiveAbility(mEnableFieldJab ? GA_FieldJab::StaticClass() : GA_Demo_MeleeSlash::StaticClass());
-			ASC->GiveAbility(GA_Demo_Death::StaticClass());
-			if (mEnableGASPlayerLab) SetupDemoPlayerLab(*ASC);
+		// 빙의된 플레이어는 컨트롤러가 상태 ASC를 이미 구성. 독립된 데모 캐릭터만 자체 ASC 생성
+		if (GetPlayerState() == nullptr) {
+			auto* Local = GetComponentByClass<UAbilitySystemComponent>();
+			if (Local == nullptr && AddComponent(CoreUObject::NewObject<UAbilitySystemComponent>())) {
+				Local = GetComponentByClass<UAbilitySystemComponent>();
+			}
+			if (Local != nullptr) {
+				InitializePlayerAbilities(*Local);
+			}
 		}
 
 		UpdateAnimationParameters();
+	}
+
+	void ATestCharacter::InitializePlayerAbilities(UAbilitySystemComponent& AbilitySystem) {
+		// 필드와 보스방의 목업은 같은 체력·마나 세트 사용. 새 맵에서 이미 복원한 속성값은 그대로 재사용
+		if (AbilitySystem.HasAttributeSets() && AbilitySystem.GetAttributeSet<UDemoAttributeSet>() == nullptr) {
+			return;
+		}
+		auto* Stats = AbilitySystem.InitAttributeSet<UDemoAttributeSet>();
+		if (Stats == nullptr) {
+			return;
+		}
+		const auto* AttackClass = mEnableFieldJab ? GA_FieldJab::StaticClass() : GA_Demo_MeleeSlash::StaticClass();
+		if (const auto* Old = AbilitySystem.FindAbilitySpecByTag(TAG_Demo_Ability_Attack_Melee); Old != nullptr && Old->AbilityClass != AttackClass) {
+			AbilitySystem.ClearAbility(Old->Handle);
+		}
+		AbilitySystem.GiveAbility(AttackClass);
+		const auto Death = AbilitySystem.GiveAbility(GA_Demo_Death::StaticClass());
+		// 사망 능력 인스턴스는 새 월드에서 다시 부여. 체력 0인 새 아바타에도 사망 태그와 공격 차단 연결
+		if (Stats->GetHealth() <= 0.f && !AbilitySystem.HasMatchingGameplayTag(TAG_Demo_State_Dead)) {
+			AbilitySystem.TryActivateAbility(Death);
+		}
+		if (mEnableGASPlayerLab) {
+			SetupDemoPlayerLab(AbilitySystem);
+		}
 	}
 
 	void ATestCharacter::Tick(float DeltaTime) {

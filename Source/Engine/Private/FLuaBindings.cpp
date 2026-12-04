@@ -13,6 +13,7 @@
 #include "Engine/AHUD.h"
 #include "Engine/APawn.h"
 #include "Engine/APlayerController.h"
+#include "Engine/APlayerState.h"
 #include "Engine/AStaticMeshActor.h"
 #include "Engine/UGameInstance.h"
 #include "Engine/Component/UActorComponent.h"
@@ -592,6 +593,24 @@ void FLuaRuntime::RegisterBindings(sol::state_view Lua) {
     };
     Actor["GetName"] = [](const FActorRef& Ref) {
         return Ref.Resolve().GetName();
+    };
+    Actor["GetPlayerState"] = [](const FActorRef& Ref) -> sol::optional<FActorRef> {
+        // 지역 플레이어를 전역으로 다시 찾으면 일반 적 Pawn까지 플레이어 상태에 연결되므로 호출한 액터에서 조회
+        const auto* Target{Ref.mActor.Get()};
+        if (Target == nullptr || Target->IsPendingDestroy()) {
+            return sol::nullopt;
+        }
+        Engine::APlayerState* State{};
+        if (const auto* Controller{CoreUObject::Cast<Engine::APlayerController>(Target)}) {
+            State = Controller->GetPlayerState();
+        } else if (const auto* Pawn{CoreUObject::Cast<Engine::APawn>(Target)}) {
+            State = Pawn->GetPlayerState();
+        }
+        if (State != nullptr) {
+            // 일반 액터 약참조로 돌려주어 State와 Pawn 모두 기존 GetAbilitySystem 및 속성·이벤트 API 사용
+            return FActorRef{CoreUObject::MakeObjectRef<Engine::AActor>(State)};
+        }
+        return sol::nullopt;
     };
     Actor["UUID"] = sol::property([](const FActorRef& Ref) {
         return Ref.mActor.GetGuid().ToString();

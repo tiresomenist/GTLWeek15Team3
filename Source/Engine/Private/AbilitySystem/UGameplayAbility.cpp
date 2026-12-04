@@ -30,7 +30,9 @@ namespace Engine {
 
     EAbilityActivationResult UGameplayAbility::CanActivateAbility() const {
         using Result = EAbilityActivationResult;
-        if (!mOwner || !mOwner->IsPlaying()) return Result::InvalidOwner;
+        if (!mOwner || !mOwner->IsPlaying() || !GetAvatarActor() || GetAvatarActor()->IsPendingDestroy()) {
+            return Result::InvalidOwner;
+        }
         if (mOwner->HasAnyMatchingGameplayTags(ActivationBlockedTags)
             || mOwner->AreAbilityTagsBlocked(AbilityTags)) return Result::TagsBlocked;
         if (!mOwner->HasAllMatchingGameplayTags(ActivationRequiredTags)) return Result::TagsMissing;
@@ -91,7 +93,7 @@ namespace Engine {
     }
 
     AActor* UGameplayAbility::GetAvatarActor() const {
-        return mOwner ? mOwner->GetOwner() : nullptr;
+        return mOwner ? mOwner->GetAvatarActor() : nullptr;
     }
 
     FGameplayEffectSpec UGameplayAbility::MakeOutgoingGameplayEffectSpec(const CoreUObject::UClass* Class, float Level) const {

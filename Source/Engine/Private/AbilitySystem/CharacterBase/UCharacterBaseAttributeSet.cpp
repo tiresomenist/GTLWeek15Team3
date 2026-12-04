@@ -33,7 +33,7 @@ namespace Engine {
             !Data.Target.HasMatchingGameplayTag(TAG_State_Dead)) {
             FGameplayEventData Event;
             Event.Instigator = Data.EffectSpec.Instigator;
-            Event.Target = CoreUObject::MakeObjectRef(GetOwningActor());
+            Event.Target = CoreUObject::MakeObjectRef(Data.Target.GetAvatarActor());
             Event.EventMagnitude = Damage;
             Data.Target.AddLooseGameplayTag(TAG_State_Dead);
             Data.Target.HandleGameplayEvent(TAG_Event_Death, Event);

@@ -13,6 +13,7 @@ namespace Engine {
 	class APawn;
 	class ACharacter;
 	class APlayerCameraManager;
+	class APlayerState;
 	class AHUD;
 
 	// 플레이어 입력, 시점 회전, 폰 빙의, 카메라 관리자와 HUD를 연결하는 컨트롤러 액터
@@ -35,6 +36,9 @@ namespace Engine {
 
 		Engine::APawn* GetPawn() const;
 		Engine::ACharacter* GetCharacter() const;
+
+		// 현재 월드에서 첫 빙의 전에 한 번 생성하고, 같은 컨트롤러의 재빙의 동안 유지할 플레이어 상태
+		Engine::APlayerState* GetPlayerState() const;
 
 		const FRotator& GetControlRotation() const;
 		bool SetControlRotation(const FRotator& Rotation);
@@ -63,6 +67,13 @@ namespace Engine {
 		bool SetViewTarget(Engine::AActor* NewViewTarget);
 
 	private:
+		friend class AGameMode;
+		friend class UWorld;
+
+		// 게임 모드가 검증한 클래스 또는 월드가 배치 컨트롤러를 위해 요청한 기본 상태 생성
+		void InitPlayerState(const CoreUObject::UClass* StateClass = nullptr);
+		void BindPlayerStateToPawn(Engine::APawn& Pawn);
+
 		UPROPERTY(Edit, Serialize, Category = "Input", Getter = GetInputMode, Setter = SetInputMode)
 		Engine::EPlayerInputMode mInputMode{Engine::EPlayerInputMode::GameOnly};
 
@@ -77,6 +88,8 @@ namespace Engine {
 
 		FRotator mControlRotation{};
 		CoreUObject::TObjectRef<Engine::APawn> mPawn{};
+		// 액터의 실제 소유자는 영속 레벨. 맵 저장 대상에서 제외하는 런타임 참조
+		CoreUObject::TObjectRef<Engine::APlayerState> mPlayerState{};
 		CoreUObject::TObjectRef<Engine::APlayerCameraManager> mPlayerCameraManager{};
 		CoreUObject::TObjectRef<Engine::AHUD> mHUD{};
 	};

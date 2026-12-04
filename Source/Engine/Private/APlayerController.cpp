@@ -6,7 +6,10 @@
 #include "Engine/AHUD.h"
 #include "Engine/APawn.h"
 #include "Engine/APlayerCameraManager.h"
+#include "Engine/APlayerState.h"
+#include "Engine/AbilitySystem/UAbilitySystemComponent.h"
 #include "Engine/Component/UCameraComponent.h"
+#include "Engine/UGameInstance.h"
 #include "Engine/UWorld.h"
 
 #include <algorithm>
@@ -56,6 +59,11 @@ namespace Engine {
 
 	void APlayerController::EndPlay() {
 		UnPossess();
+		// 컨트롤러 제거 또는 같은 월드의 재시작 때 이전 플레이의 상태 액터가 레벨에 남는 현상 방지
+		if (Engine::UWorld* World{GetWorld()}; World != nullptr && GetPlayerState() != nullptr) {
+			World->DestroyActor(mPlayerState);
+		}
+		mPlayerState = {};
 		mPlayerCameraManager = {};
 		mHUD = {};
 		Engine::AActor::EndPlay();
@@ -72,7 +80,16 @@ namespace Engine {
 			return false;
 		}
 
-		mPawn = InPawn;
+		// 다른 컨트롤러가 조종하던 폰과 이 컨트롤러의 이전 폰 양쪽에서 낡은 빙의 참조 해제
+		if (Engine::APlayerController* Previous{InPawn->GetController()}; Previous != nullptr && Previous != this) {
+			Previous->UnPossess();
+		}
+		if (GetPawn() != InPawn) {
+			UnPossess();
+			mPawn = InPawn;
+			InPawn->mController = this;
+			BindPlayerStateToPawn(*InPawn);
+		}
 		mControlRotation = FRotator{InPawn->GetActorTransform().mRotation};
 
 		if (World != nullptr) {
@@ -95,6 +112,19 @@ namespace Engine {
 	}
 
 	void APlayerController::UnPossess() {
+		// 폰만 해제하므로 다음에 빙의하는 폰도 같은 컨트롤러의 플레이어 상태에 접근
+		if (Engine::APawn* Pawn{mPawn.Get()}) {
+			if (APlayerState* State = GetPlayerState()) {
+				State->GetAbilitySystemComponent()->SetAvatarActor(nullptr);
+			}
+			Pawn->mController = {};
+			// 계속 월드에 남아 NPC로 동작할 폰은 원래 로컬 ASC의 애니메이션 알림 연결 복구
+			if (Pawn->HasBegunPlay() && !Pawn->IsPendingDestroy()) {
+				if (auto* Local = Pawn->GetComponentByClass<UAbilitySystemComponent>()) {
+					Local->SetAvatarActor(Pawn);
+				}
+			}
+		}
 		mPawn = {};
 	}
 
@@ -106,6 +136,44 @@ namespace Engine {
 
 	Engine::ACharacter* APlayerController::GetCharacter() const {
 		return CoreUObject::Cast<Engine::ACharacter>(GetPawn());
+	}
+
+	void APlayerController::InitPlayerState(const CoreUObject::UClass* StateClass) {
+		Engine::UWorld* World{GetWorld()};
+		if (World == nullptr || GetPlayerState() != nullptr) {
+			return;
+		}
+
+		// 현재 레벨에 독립된 상태 액터를 배치한 뒤, 출발 월드에서 보관한 값만 새 액터에 복원
+		// 같은 컨트롤러의 재초기화 때 전환 직후의 값이 현재 플레이 중 변경된 값을 덮어쓰는 현상 방지
+		Engine::APlayerState* State{CoreUObject::Cast<Engine::APlayerState>(World->SpawnActor(StateClass != nullptr ? StateClass : Engine::APlayerState::StaticClass()))};
+		if (State != nullptr) {
+			mPlayerState = State;
+			if (const Engine::UGameInstance* Instance{GetGameInstance()}) {
+				Instance->RestorePlayerStateForTravel(*State);
+			}
+			// 게임 모드가 없는 월드에서 배치된 컨트롤러가 먼저 빙의한 순서도 동일한 ASC 연결 사용
+			if (APawn* Pawn = GetPawn()) {
+				BindPlayerStateToPawn(*Pawn);
+			}
+		}
+	}
+
+	void APlayerController::BindPlayerStateToPawn(APawn& Pawn) {
+		APlayerState* State = GetPlayerState();
+		if (State == nullptr) {
+			return;
+		}
+		// 기존 NPC나 독립 실행용 폰의 로컬 ASC는 타격 노티파이를 중복 수신하지 않도록 일시 분리
+		if (auto* Local = Pawn.GetComponentByClass<UAbilitySystemComponent>()) {
+			Local->SetAvatarActor(nullptr);
+		}
+		State->InitializeForPawn(Pawn);
+	}
+
+	Engine::APlayerState* APlayerController::GetPlayerState() const {
+		Engine::APlayerState* State{mPlayerState.Get()};
+		return State != nullptr && !State->IsPendingDestroy() ? State : nullptr;
 	}
 
 	const FRotator& APlayerController::GetControlRotation() const {

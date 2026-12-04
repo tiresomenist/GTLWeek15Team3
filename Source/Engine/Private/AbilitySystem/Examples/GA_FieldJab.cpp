@@ -48,7 +48,7 @@ namespace Engine {
             // 체력 감소와 사망 이벤트 확정은 대상 GAS, 피격 모션과 처치 집계는 기존 망령·필드 스크립트의 책임
             auto Spec = MakeOutgoingGameplayEffectSpec(GE_CharacterBase_DecreaseHealth::StaticClass());
             Spec.SetSetByCallerMagnitude(TAG_Data_Damage, Damage);
-            Spec.HitLocation = Nearest->GetOwner()->GetActorLocation();
+            Spec.HitLocation = Nearest->GetAvatarActor()->GetActorLocation();
             Spec.bHasHitLocation = true;
             GetAbilitySystemComponent()->ApplyGameplayEffectSpecToTarget(Spec, Nearest);
         }

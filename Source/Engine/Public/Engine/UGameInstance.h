@@ -13,6 +13,7 @@
 namespace Engine {
 
 	class UWorld;
+	class APlayerState;
 
 	// 레벨 전환을 가로질러 세션 전체 수명 동안 유지되는 게임 인스턴스
 	UCLASS()
@@ -57,6 +58,11 @@ namespace Engine {
 		const Core::FString& GetLastLevelTransitionError() const;
 		void SetLastLevelTransitionError(const Core::FString& Error);
 
+		// 출발 월드를 떼기 직전 로컬 컨트롤러의 상태를 복사하고 목적지 또는 복구 필드에 같은 값 전달
+		void CapturePlayerStateForTravel();
+		void RestorePlayerStateForTravel(Engine::APlayerState& Target) const;
+		void ClearPlayerStateForTravel();
+
 		// 레벨 간 유지할 범용 세션 키 값 저장 및 조회
 		bool SetSessionValue(const Core::FString& Key, const Core::FString& Value);
 		bool TryGetSessionValue(const Core::FString& Key, Core::FString& OutValue) const;
@@ -74,6 +80,8 @@ namespace Engine {
 		Core::FString mSelectedPlayerPawnClassName{};
 		Core::FString mPlayerStartTagOverride{};
 		Core::FString mLastLevelTransitionError{};		// 월드 교체와 복구 후에도 조회할 수 있도록 실패 사유 보존
+		// 레벨에 등록하지 않는 전환용 사본. 목적지 BeginPlay 이후에도 실패할 수 있어 복구 완료까지 보유
+		std::unique_ptr<Engine::APlayerState> mTravelPlayerState{};
 		Core::TMap<Core::FString, Core::FString> mSessionValues{};
 		bool mInitialized{};
 	};

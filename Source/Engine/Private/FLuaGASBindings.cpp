@@ -207,6 +207,12 @@ void FLuaRuntime::RegisterGASBindings(sol::state_view Lua, sol::usertype<FActorR
     };
     asc["GetBase"] = [](const FASCRef& a, const Name& n) { return a.Get().GetNumericAttributeBase(a.Attribute(n)); };
     asc["GetCurrent"] = [](const FASCRef& a, const Name& n) { return a.Get().GetNumericAttribute(a.Attribute(n)); };
+    asc["GetCooldownTimeRemaining"] = [](const FASCRef& a, const Name& name) {
+        // 능력을 막는 실제 효과의 태그를 조회해 스킬 UI와 GAS가 같은 남은 시간 사용
+        FGameplayTagContainer tags;
+        tags.AddTag(Tag(name));
+        return a.Get().GetCooldownTimeRemaining(tags);
+    };
     asc["GiveAbility"] = [](const FASCRef& a, const Name& n) {
         auto handle = a.Get().GiveAbility(Class<UGameplayAbility>(n));
         if (!handle.IsValid()) throw sol::error("Could not grant ability: " + n);

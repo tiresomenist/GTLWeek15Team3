@@ -1,5 +1,8 @@
 #include "Engine/UGameInstance.h"
+#include "Engine/APlayerController.h"
+#include "Engine/APlayerState.h"
 #include "Engine/UWorld.h"
+#include "CoreUObject/Reflection/UClass.h"
 
 namespace Engine {
 
@@ -24,6 +27,7 @@ namespace Engine {
 		}
 
 		mSubsystems.Deinitialize();
+		ClearPlayerStateForTravel();
 		mCurrentWorld = nullptr;
 		mInitialized = false;
 	}
@@ -92,6 +96,34 @@ namespace Engine {
 
 	void UGameInstance::SetLastLevelTransitionError(const Core::FString& Error) {
 		mLastLevelTransitionError = Error;
+	}
+
+	void UGameInstance::CapturePlayerStateForTravel() {
+		const APlayerController* Controller{mCurrentWorld != nullptr ? mCurrentWorld->GetFirstPlayerController() : nullptr};
+		const APlayerState* Source{Controller != nullptr ? Controller->GetPlayerState() : nullptr};
+		if (Source == nullptr) {
+			ClearPlayerStateForTravel();
+			return;
+		}
+
+		// 출발 액터와 같은 구체 클래스로 생성해 파생 상태의 CopyProperties도 양쪽 복사에서 호출
+		// 레벨에는 등록하지 않고 기본 컴포넌트만 생성. 로딩 도중에는 사본 ASC가 Tick되지 않아 남은 쿨다운 보존
+		auto Object{Source->GetClass()->CreateInstance()};
+		mTravelPlayerState.reset(static_cast<APlayerState*>(Object.release()));
+		if (mTravelPlayerState != nullptr && mTravelPlayerState->InitializeDefaultComponents()) {
+			Source->CopyProperties(*mTravelPlayerState);
+		}
+	}
+
+	void UGameInstance::RestorePlayerStateForTravel(APlayerState& Target) const {
+		// 초기화 중인 목적지가 자기 상태를 변경한 뒤 실패하더라도 복구 월드는 동일한 출발 사본에서 시작
+		if (mTravelPlayerState != nullptr) {
+			mTravelPlayerState->CopyProperties(Target);
+		}
+	}
+
+	void UGameInstance::ClearPlayerStateForTravel() {
+		mTravelPlayerState.reset();
 	}
 
 	bool UGameInstance::SetSessionValue(const Core::FString& Key, const Core::FString& Value) {

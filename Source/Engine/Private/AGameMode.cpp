@@ -7,6 +7,7 @@
 #include "Engine/APlayerCameraManager.h"
 #include "Engine/APlayerController.h"
 #include "Engine/APlayerStart.h"
+#include "Engine/APlayerState.h"
 #include "Engine/UGameInstance.h"
 #include "Engine/ULevel.h"
 #include "Engine/UWorld.h"
@@ -51,6 +52,9 @@ namespace Engine {
 		}
 
 		Controller->SetPlayerCameraManager(World->GetPlayerCameraManager());
+		// 생성 가능한 APlayerState 파생 클래스만 선택. 클래스 설정이 비었거나 유효하지 않으면 기본 상태 사용
+		// 새 폰의 첫 빙의 시점부터 전환 전 값을 조회할 수 있도록 RestartPlayer 전에 생성 및 복원
+		Controller->InitPlayerState(FindActorClassByName(mPlayerStateClassName, Engine::APlayerState::StaticClass()));
 
 		Engine::AHUD* Hud{EnsureHUD(Controller)};
 
@@ -208,6 +212,19 @@ namespace Engine {
 		}
 
 		mPlayerControllerClassName = ClassName;
+
+		return true;
+	}
+
+	const Core::FString& AGameMode::GetPlayerStateClassName() const {
+		return mPlayerStateClassName;
+	}
+
+	bool AGameMode::SetPlayerStateClassName(const Core::FString& ClassName) {
+		if (ClassName.find('\0') != Core::FString::npos) {
+			return false;
+		}
+		mPlayerStateClassName = ClassName;
 
 		return true;
 	}

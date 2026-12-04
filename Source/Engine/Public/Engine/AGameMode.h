@@ -41,6 +41,10 @@ namespace Engine {
 		const Core::FString& GetPlayerControllerClassName() const;
 		bool SetPlayerControllerClassName(const Core::FString& ClassName);
 
+		// 이 맵의 로컬 컨트롤러가 사용할 상태 클래스 이름. 미지정 시 기본 APlayerState 사용
+		const Core::FString& GetPlayerStateClassName() const;
+		bool SetPlayerStateClassName(const Core::FString& ClassName);
+
 		const Core::FString& GetHUDClassName() const;
 		bool SetHUDClassName(const Core::FString& ClassName);
 
@@ -58,6 +62,9 @@ namespace Engine {
 
 		UPROPERTY(Edit, Serialize, Category = "Classes", Getter = GetPlayerControllerClassName, Setter = SetPlayerControllerClassName)
 		Core::FString mPlayerControllerClassName{"APlayerController"};
+
+		UPROPERTY(Edit, Serialize, Category = "Classes", Getter = GetPlayerStateClassName, Setter = SetPlayerStateClassName)
+		Core::FString mPlayerStateClassName{"APlayerState"};
 
 		UPROPERTY(Edit, Serialize, Category = "Classes", Getter = GetHUDClassName, Setter = SetHUDClassName)
 		Core::FString mHUDClassName{"AGameHUD"};

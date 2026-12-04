@@ -343,6 +343,10 @@ function Actor:IsValid() end
 ---@return string
 function Actor:GetName() end
 
+--- 컨트롤러나 빙의된 Pawn에서 GAS를 소유한 상태 액터 조회. 연결된 플레이어가 없으면 nil 반환
+---@return MacawActor?
+function Actor:GetPlayerState() end
+
 ---@return MacawTickGroup
 function Actor:GetTickGroup() end
 
@@ -413,6 +417,10 @@ World = {}
 --- 요청이 겹치면 로더가 실패를 보고한 순서로 갱신
 ---@return string?
 function World.GetLastLevelTransitionError() end
+
+--- 현재 월드의 첫 플레이어 컨트롤러 조회. Pawn 빙의 전에도 상태에 접근 가능하며 컨트롤러가 없으면 nil 반환
+---@return MacawActor?
+function World.GetPlayerController() end
 
 --- 현재 월드의 첫 플레이어 컨트롤러가 빙의한 Pawn을 액터 참조로 반환
 --- 컨트롤러가 없거나 빙의한 Pawn이 없거나 파괴 대기 중이면 nil 반환
@@ -542,6 +550,11 @@ function AbilitySystem:GetBase(attribute) end
 ---@param attribute string
 ---@return number
 function AbilitySystem:GetCurrent(attribute) end
+
+--- 지정한 쿨다운 태그를 부여하는 실제 효과의 남은 시간(초). 만료 시 0 반환
+---@param tag string
+---@return number
+function AbilitySystem:GetCooldownTimeRemaining(tag) end
 
 ---C++ Ability 부여
 ---@param className string

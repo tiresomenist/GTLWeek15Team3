@@ -158,7 +158,7 @@ namespace Engine {
 
     void LogDemoPlayerLabStats(UAbilitySystemComponent* ASC, const char* Phase) {
         if (!ASC || !ASC->IsPlaying()) return;
-        auto* Caster = CoreUObject::Cast<ATestCharacter>(ASC->GetOwner());
+        auto* Caster = CoreUObject::Cast<ATestCharacter>(ASC->GetAvatarActor());
         if (!Caster || !Caster->mEnableGASPlayerLab) return;
         auto* Stats = ASC->GetAttributeSet<UDemoAttributeSet>();
         if (!Stats || !Caster || !Caster->GetWorld()) return;
@@ -169,6 +169,9 @@ namespace Engine {
             for (const auto& Actor : Level->GetActors()) {
                 if (!Actor || Actor.get() == Caster) continue;
                 auto* Target = UAbilitySystemComponent::Find(Actor.get());
+                if (Target && Target->GetAvatarActor() != Actor.get()) {
+                    continue;
+                }
                 auto* Set = Target ? Target->GetAttributeSet<UDemoAttributeSet>() : nullptr;
                 if (Set) {
                     MACAW_LOG(LogPlayerLab, Log, "[PlayerLab][{}] {} HP={}",
@@ -179,6 +182,11 @@ namespace Engine {
     }
 
     void SetupDemoPlayerLab(UAbilitySystemComponent& ASC) {
+        auto* Stats = ASC.GetAttributeSet<UDemoAttributeSet>();
+        if (Stats == nullptr || Stats->mPlayerLabBound) {
+            return;
+        }
+        Stats->mPlayerLabBound = true;
         ASC.GiveAbility(GA_Demo_Recover::StaticClass());
         ASC.GetGameplayEventDelegate(TAG_Demo_Event_Attack_Resolved).Add([&ASC](const FGameplayEventData&) {
             LogDemoPlayerLabStats(&ASC, "Hit");

@@ -12,7 +12,7 @@ namespace Engine {
         DEFINE_LOG_CATEGORY_STATIC(LogActiveEffect, Log, All);
     }
 
-    void UAbilitySystemComponent::RecalculateAttribute(const FGameplayAttribute& Attribute) {
+    void UAbilitySystemComponent::RecalculateAttribute(const FGameplayAttribute& Attribute, bool Notify) {
         double Base = GetNumericAttributeBase(Attribute);
         double Multiply = 1.0, Divide = 1.0, Compound = 1.0, Final = 0.0;
         Uint64 OverrideId = 0;
@@ -51,7 +51,13 @@ namespace Engine {
             MACAW_LOG(LogActiveEffect, Error, "Aggregation overflow for '{}'.", Attribute.GetName());
             return;
         }
-        SetCurrentValueAndNotify(Attribute, static_cast<float>(Result));
+        const float Value{static_cast<float>(Result)};
+        if (Notify) {
+            SetCurrentValueAndNotify(Attribute, Value);
+        } else if (auto* Set{FindAttributeSetFor(Attribute)}) {
+            // 전환 중에는 다른 속성의 최대치도 함께 변할 수 있으므로 모든 합산값을 기록한 뒤 CopyTravelStateTo에서 제한 적용
+            Attribute.GetGameplayAttributeData(*Set)->SetCurrentValue(Value);
+        }
     }
 
     void UAbilitySystemComponent::Tick(float) {

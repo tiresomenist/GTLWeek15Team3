@@ -192,7 +192,8 @@ namespace Engine {
             }
 
             for (const auto& Other : Level->GetActors()) {
-                if (Other.get() == Actor || !UAbilitySystemComponent::Find(Other.get()))
+                const auto* Target = UAbilitySystemComponent::Find(Other.get());
+                if (Other.get() == Actor || !Target || Target->GetAvatarActor() != Other.get())
                 {
                     continue;
                 }

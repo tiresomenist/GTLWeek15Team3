@@ -29,6 +29,10 @@ namespace Engine {
 #endif
 
     private:
+        friend void SetupDemoPlayerLab(UAbilitySystemComponent& ASC);
+        // 같은 ASC에 재빙의할 때 데모 관찰 콜백을 한 번만 등록하기 위한 월드 한정 표시
+        bool mPlayerLabBound{};
+
         UPROPERTY(Edit, Serialize)
         FGameplayAttributeData mHealth{100.f};
         UPROPERTY(Edit, Serialize)

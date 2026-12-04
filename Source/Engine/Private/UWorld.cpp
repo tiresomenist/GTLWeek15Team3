@@ -1203,6 +1203,9 @@ namespace Engine {
 			}
 
 			if (Engine::APlayerController* Controller{GetFirstPlayerController()}) {
+				// 게임 모드 없이 배치된 로컬 컨트롤러도 액터 BeginPlay 전에 같은 플레이어 상태 사용
+				Controller->InitPlayerState();
+
 				if (Controller->GetPlayerCameraManager() == nullptr) {
 					Controller->SetPlayerCameraManager(GetPlayerCameraManager());
 				}

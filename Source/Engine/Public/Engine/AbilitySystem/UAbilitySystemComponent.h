@@ -23,7 +23,12 @@ namespace Engine {
         void EndPlay() override;
         void Tick(float DeltaTime) override;
         bool IsPlaying() const;
+        // ASC 소유자는 상태를 보관하는 액터, Avatar는 실제 애니메이션과 공간 효과의 대상
+        AActor* GetAvatarActor() const;
+        void SetAvatarActor(AActor* Avatar);
         static UAbilitySystemComponent* Find(const AActor* Actor);
+
+        bool HasAttributeSets() const { return !mAttributeSets.empty(); }
 
         template<class T> T* GetAttributeSet() const {
             for (const auto& Set : mAttributeSets) {
@@ -48,6 +53,9 @@ namespace Engine {
         float GetNumericAttributeBase(const FGameplayAttribute& Attribute) const;
         void SetNumericAttributeBase(const FGameplayAttribute& Attribute, float Value);
         FOnAttributeChanged& GetGameplayAttributeValueChangeDelegate(const FGameplayAttribute& Attribute);
+
+        // 새 PlayerState의 ASC로 속성과 남은 쿨다운을 한 번 복원. 월드 없는 중간 ASC에서는 시간 정지
+        void CopyTravelStateTo(UAbilitySystemComponent& Target) const;
 
         bool HasMatchingGameplayTag(const FGameplayTag& Tag) const { return mTags.HasMatchingTag(Tag); }
         bool HasAnyMatchingGameplayTags(const FGameplayTagContainer& Tags) const { return mTags.HasAnyMatchingTags(Tags); }
@@ -100,6 +108,7 @@ namespace Engine {
             FScopedEffectLock(const FScopedEffectLock&) = delete;
         };
         FActiveGameplayEffect* FindActiveEffect(FActiveGameplayEffectHandle Handle);
+        bool GrantsAbilityCooldown(const UGameplayEffect& Effect) const;
         void ProcessActiveEffectTime(float Now);
         void RecalculateModifiedAttributes(const UGameplayEffect& Def);
         Core::TArray<FActiveGameplayEffect> mActiveEffects;
@@ -107,13 +116,14 @@ namespace Engine {
         bool mProcessingTime{};
         void InitializeSet(UAttributeSet& Set);
         void SetCurrentValueAndNotify(const FGameplayAttribute& Attribute, float Value);
-        void RecalculateAttribute(const FGameplayAttribute& Attribute);
+        void RecalculateAttribute(const FGameplayAttribute& Attribute, bool Notify = true);
         bool ExecuteSpec(const FGameplayEffectSpec& Spec, FActiveGameplayEffectHandle Handle = {});
         void InvokeGameplayCues(const FGameplayEffectSpec& Spec, FActiveGameplayEffectHandle Handle,
             EGameplayCueEvent Event);
 
         enum class EState { Inactive, Playing, EndingPlay };
         EState mState{EState::Inactive};
+        CoreUObject::TObjectRef<AActor> mAvatarActor{};
         Core::TArray<std::unique_ptr<UAttributeSet>> mAttributeSets;
         FGameplayTagCountContainer mTags, mBlockedAbilityTags;
         std::unordered_map<FGameplayTag, Int32> mLooseCounts;

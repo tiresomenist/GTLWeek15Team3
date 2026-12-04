@@ -12,6 +12,10 @@
 
 namespace Engine {
 
+	class APlayerController;
+	class APlayerState;
+	class UAbilitySystemComponent;
+
     /** @brief 이동 컴포넌트와 공유하는 런타임 입력을 보관합니다. */
     UCLASS()
     class APawn : public Engine::AActor {
@@ -36,9 +40,23 @@ namespace Engine {
 		// 플레이어 시작 시 자동 빙의 여부를 설정
 		void SetAutoPossessPlayer(bool AutoPossess);
 
+		// 빙의한 컨트롤러와 그 플레이어 상태 조회. 배치 클래스가 같은 일반 적이나 해제된 폰은 빈 참조
+		Engine::APlayerController* GetController() const;
+		Engine::APlayerState* GetPlayerState() const;
+
         void EndPlay() override;
 
+	protected:
+		// PlayerState 소유 ASC에 이 폰의 전용 세트와 능력을 등록하는 확장점. 기본 폰은 상태의 공용 세트 사용
+		virtual void InitializePlayerAbilities(Engine::UAbilitySystemComponent&) {}
+
     private:
+		friend class APlayerController;
+		friend class APlayerState;
+
+		// Possess와 UnPossess가 양쪽을 함께 갱신하는 런타임 참조. 폰에는 플레이어 상태 사본을 두지 않는 구조
+		CoreUObject::TObjectRef<Engine::APlayerController> mController{};
+
 		UPROPERTY(Edit, Serialize, Category = "Pawn", Getter = ShouldAutoPossessPlayer, Setter = SetAutoPossessPlayer)
 		bool mAutoPossessPlayer{};
 

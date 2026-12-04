@@ -60,6 +60,9 @@ namespace Engine {
 		bool ShouldAutoActivateCamera() const;
 		bool SetAutoActivateCamera(bool AutoActivate);
 
+	protected:
+		void InitializePlayerAbilities(Engine::UAbilitySystemComponent& AbilitySystem) override;
+
 	private:
 		void ApplyDefaultCharacterAssets();
 		void UpdateAnimationParameters();

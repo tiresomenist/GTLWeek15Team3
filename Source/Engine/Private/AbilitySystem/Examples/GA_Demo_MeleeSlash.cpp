@@ -130,7 +130,11 @@ namespace Engine {
         for (const auto* Level : Actor->GetWorld()->GetActiveLevels()) {
             if (!Level) continue;
             for (const auto& Other : Level->GetActors()) {
-                if (Other.get() == Actor || !UAbilitySystemComponent::Find(Other.get())) continue;
+                // 상태 액터와 폰이 같은 ASC를 반환하므로 실제 아바타 위치만 부채꼴 판정에 포함
+                const auto* Target = UAbilitySystemComponent::Find(Other.get());
+                if (Other.get() == Actor || !Target || Target->GetAvatarActor() != Other.get()) {
+                    continue;
+                }
                 const FVector Delta = Other->GetActorLocation() - Origin;
                 const float Distance = Delta.Length();
                 if (Distance <= Range && Forward.Dot(Delta) >= MinDot * Distance) {

@@ -9,13 +9,14 @@ namespace Engine {
         if (!IsPlaying() || !Tag.IsValid()) return;
         UWorld::FDispatchScope Scope{GetWorld()};
         if (auto* Manager = GetWorld()->GetSubsystem<UGameplayCueManager>()) {
-            Manager->HandleGameplayCue(GetOwner(), Tag, EGameplayCueEvent::Executed, Params);
+            Manager->HandleGameplayCue(GetAvatarActor(), Tag, EGameplayCueEvent::Executed, Params);
         }
     }
 
     void UAbilitySystemComponent::InvokeGameplayCues(const FGameplayEffectSpec& Spec,
         FActiveGameplayEffectHandle Handle, EGameplayCueEvent Event) {
-        if (Spec.Def->GameplayCues.empty() || !GetWorld() || !GetOwner()) return;
+        AActor* Avatar = GetAvatarActor();
+        if (Spec.Def->GameplayCues.empty() || !GetWorld() || !Avatar) return;
         auto* Manager = GetWorld()->GetSubsystem<UGameplayCueManager>();
         if (!Manager) return;
 
@@ -23,7 +24,7 @@ namespace Engine {
         Params.EffectHandle = Handle;
         Params.Instigator = Spec.Instigator;
         Params.EffectCauser = Spec.EffectCauser;
-        Params.Location = Spec.bHasHitLocation ? Spec.HitLocation : GetOwner()->GetActorLocation();
+        Params.Location = Spec.bHasHitLocation ? Spec.HitLocation : Avatar->GetActorLocation();
         Params.bHasLocation = true;
         if (!Spec.Def->Modifiers.empty()) {
             Spec.Def->Modifiers.front().ModifierMagnitude.Evaluate(Spec, Params.RawMagnitude);
@@ -32,7 +33,7 @@ namespace Engine {
             if (Event != EGameplayCueEvent::Removed && !IsPlaying()) break;
             if ((Event == EGameplayCueEvent::OnActive || Event == EGameplayCueEvent::WhileActive)
                 && !FindActiveEffect(Handle)) break;
-            Manager->HandleGameplayCue(GetOwner(), Tag, Event, Params);
+            Manager->HandleGameplayCue(Avatar, Tag, Event, Params);
         }
     }
 }
